@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { stripVTControlCharacters } from 'node:util'
 import { execute } from '../src/tools.js'
 import { solve } from '../src/agent.js'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -16,7 +17,8 @@ test('approved create, search, replace and command execution', async () => {
     await call('write', { path, content: 'console.log(42)' })
     assert.equal(await call('search', { query: '42' }), path)
     await call('write', { path, content: 'console.log(123)' })
-    assert.match(await call('run', { command: 'node src/hello.js' }), /Exit 0\s+123/)
+    const output = await call('run', { command: 'node src/hello.js' })
+    assert.match(stripVTControlCharacters(output), /^Exit 0\s+123\s*$/)
   } finally {
     process.chdir(cwd)
     rmSync(dir, { recursive: true })
