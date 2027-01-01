@@ -35,7 +35,9 @@ async function main() {
   }
 }
 
-main().catch(error => {
+await main().catch(error => {
   log('red', 'Atom: ' + error.message)
   process.exitCode = 1
 })
+
+if (interactive && process.platform === 'win32') process.exit(process.exitCode ?? 0)

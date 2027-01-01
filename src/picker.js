@@ -25,7 +25,6 @@ export async function pickModel(names, selected, embeddings = [], input = stdin,
   draw()
 
   const raw = input.isRaw
-  input.ref?.()
   emitKeypressEvents(input)
   input.setRawMode(true)
   input.resume()
@@ -42,6 +41,5 @@ export async function pickModel(names, selected, embeddings = [], input = stdin,
   } finally {
     input.pause()
     input.setRawMode(raw)
-    input.unref?.()
   }
 }

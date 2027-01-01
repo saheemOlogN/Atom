@@ -18,7 +18,6 @@ export function display(value) {
 }
 
 export async function question(prompt) {
-  stdin.ref?.()
   const terminal = createInterface({ input: stdin, output: stdout })
   try {
     return await terminal.question(prompt)
