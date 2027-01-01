@@ -13,7 +13,7 @@ async function main() {
   const command = args[0]
   if (command === '--version' || command === '-v') return console.log(pkg.version)
   if (['-h', '--help'].includes(command)) {
-    console.log('atom [prompt] | atom models | atom history | atom learn <https-url>')
+    console.log('atom [prompt] | atom models | atom history | atom learn <https-url|file.md|file.txt>')
     console.log(help)
     return
   }

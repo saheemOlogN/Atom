@@ -48,13 +48,20 @@ Atom starts a fresh chat by default. The first completed turn gets a chat number
 
 The default window is 4,096 tokens. Atom estimates token use from the size of the text, reserves reply space and prioritizes the current task over older exchanges. Documents and tool results can reduce the number of prior turns that fit. Actual tokenization and maximum context depend on your model. Larger windows need more memory. Use `ollama ps` to check model placement.
 
-## Learning from documentation
+## Design guidance
+
+UI prompts mentioning React, JSX, CSS, layouts or Impeccable automatically include a small set of design rules. Atom looks for `~/.agents/skills/impeccable/SKILL.md` and `reference/craft-floor.md` in that installation. The **Design · Impeccable** log means it found the rules. Otherwise it uses a built-in checklist. This loads guidance only. Browser reviews and Impeccable scripts still require separate tools.
+
+## Learning from documentation and local skills
 
 ```sh
 atom learn https://nodejs.org/api/sqlite.html
+atom learn "./SKILL.md"
 ```
 
-Learn fetches a single HTTPS page and stores up to 40 passages of 1,200 characters each. Repeat the command to refresh it. Start a new session to load updated pages. JavaScript-rendered pages may have little readable text.
+Learn imports one HTTPS page or one local UTF-8 Markdown or text file. It stores up to 40 passages of 1,200 characters each. Repeat the command to refresh it. Start a new session to load updated sources. JavaScript-rendered pages may have little readable text.
+
+For example, write a short `SKILL.md` with a distinctive name such as “Flashcard review” and instructions for checking a deck. Run the import, start `atom`, then ask “Use Flashcard review to check the keyboard controls in main.jsx.” Look for the RAG source in the terminal. Retrieved passages are reference text shared across local projects. They do not train the model, execute scripts or automatically include linked files. Leave out secrets.
 
 Keyword retrieval works immediately. For vector retrieval, run `ollama pull nomic-embed-text` or set `ATOM_EMBED_MODEL` to an installed embedding model's exact name. Atom starts a local Chroma server when needed and reuses the index during the session. It retrieves up to three passages per question and falls back to keyword search if the embedding model or server is unavailable.
 

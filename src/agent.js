@@ -2,6 +2,7 @@ import { chat } from './ollama.js'
 import { execute, workspaceHint, tools } from './tools.js'
 import { display, log } from './terminal.js'
 import { contextWindow } from './context.js'
+import { designGuide } from './skills.js'
 
 export async function solve(model, messages, approve, { ask = chat, think = false, size = 4096, docs = '', changes } = {}) {
   let lastAction
@@ -9,6 +10,11 @@ export async function solve(model, messages, approve, { ask = chat, think = fals
   let failedChange
   let finish = false
   const prompt = messages.at(-1).content
+  const guide = designGuide(prompt)
+  if (guide) {
+    log('cyan', guide.startsWith('Impeccable') ? '  Design · Impeccable' : '  Design · built-in')
+    messages = [{ ...messages[0], content: messages[0].content + '\n' + guide }, ...messages.slice(1)]
+  }
   for (let step = 0; step < 16; step++) {
     const context = contextWindow(messages, size, workspaceHint(prompt) + docs)
     const start = Date.now()
