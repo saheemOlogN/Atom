@@ -2,7 +2,7 @@
 
 **A local coding assistant for developers who want to understand and change a project with their own models.**
 
-Atom works in the folder you open. It uses [Ollama](https://ollama.com/) to answer questions about the code, propose changes across files and check its work. You choose the model and review each write or shell command before it runs.
+Atom works in the folder you open. It uses [Ollama](https://ollama.com/) to answer questions about the code, propose changes across files and check its work. You choose the model. Atom asks before writing files by default and always asks before running shell commands.
 
 [Getting started](docs/guide.md) · [How context works](src/context.js) · [Contributing](CONTRIBUTING.md) · [Apache 2.0](LICENSE)
 
@@ -29,7 +29,7 @@ You'll need Node.js 24 or newer, Git and Ollama. Install the [open-source packag
 
 A useful first question is *“Where does this application start, and how does a request reach the database?”*
 
-The [user guide](docs/guide.md) covers model selection, chat history, context size and learning from documentation.
+Type `/` to browse commands. The [user guide](docs/guide.md) covers model selection, file approvals, undo, chat history, context size and learning from documentation.
 
 ## Privacy and permissions
 

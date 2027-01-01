@@ -17,9 +17,15 @@ Atom shows a diff before writing a file. The header lists the file and the numbe
 
 Use **↑** or **↓** to highlight **Accept change** or **Reject change**, then press **Enter**. Reject is selected initially. **Esc** also declines. If another editor changes the file while you review it, Atom stops the write. Each decision covers one action. Rejecting a later edit leaves previously accepted edits in place.
 
-Shell commands have a separate approval menu. Review the command itself because shell commands can modify files without a diff.
+For a trusted project, choose **Accept all file changes this session** in the review menu or use `/approvals`. Atom continues showing diffs but writes files immediately. The prompt shows `[auto files]`. Choose **Review every file change** to switch back. The setting applies across chats in the same running Atom process and resets on exit.
+
+Use `/undo` to preview and confirm reversing the latest successful Atom file write. Repeat it to step back through earlier writes in this session. Undo restores the previous file contents or removes a file Atom created. It refuses to overwrite subsequent edits. The undo stack is held in memory and clears on exit. It does not remove directories or reverse shell commands.
+
+Shell commands always have a separate approval menu. Review the command itself because shell commands can modify files without a diff.
 
 ## Conversations
+
+Type `/` at the beginning of a prompt to open the command list. Keep typing to filter it. Use **↑** and **↓** to select, **Enter** to run, **Tab** to complete a command before adding arguments, or **Esc** to cancel.
 
 | Input | Action |
 | --- | --- |
@@ -30,6 +36,8 @@ Shell commands have a separate approval menu. Review the command itself because 
 | `/new` or `/clear` | Start fresh and keep the old conversation on disk. |
 | `/model` | Choose another installed model. |
 | `/think` | Toggle the request for extended reasoning. Model support varies. |
+| `/approvals` | Choose individual reviews or automatic file approval for this session. |
+| `/undo` | Review and reverse the most recent file write. |
 | `/help` or `/exit` | Show help or leave Atom. |
 
 Atom starts a fresh chat by default. The first completed turn gets a chat number. Resuming restores the last exchange on screen and makes earlier turns available for context. Use **Home**, **End**, **Page Up** and **Page Down** to navigate long lists. Older versions saved ungrouped exchanges, so each legacy exchange opens as a separate chat.

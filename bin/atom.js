@@ -6,17 +6,19 @@ import { confirm } from '../src/review.js'
 import { pick, pickModel } from '../src/picker.js'
 import { session, showHistory } from '../src/session.js'
 import { help } from '../src/commands.js'
-import { openStore } from '../src/storage.js'
+import pkg from '../package.json' with { type: 'json' }
 
 async function main() {
   const args = process.argv.slice(2)
   const command = args[0]
+  if (command === '--version' || command === '-v') return console.log(pkg.version)
   if (['-h', '--help'].includes(command)) {
     console.log('atom [prompt] | atom models | atom history | atom learn <https-url>')
     console.log(help)
     return
   }
 
+  const { openStore } = await import('../src/storage.js')
   const store = openStore()
   const menu = interactive ? pick : null
   try {
