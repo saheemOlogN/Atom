@@ -25,7 +25,7 @@ Atom is written in JavaScript. It can work on projects in other languages when t
 
 ## Try Atom
 
-You'll need Node.js 24 or newer and Ollama. Install Atom with `npm install -g atom-ollama-cli`. Open a trusted project folder and run `atom` to choose a local model. To try the latest GitHub source with Git installed, use `npm install -g github:saheemOlogN/Atom`.
+You'll need Node.js 24 or newer, Git and Ollama. Install the latest source with `npm install -g github:saheemOlogN/Atom`. Open a trusted project folder and run `atom` to choose a local model.
 
 A useful first question is *“Where does this application start, and how does a request reach the database?”*
 

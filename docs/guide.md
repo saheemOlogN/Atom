@@ -1,9 +1,9 @@
 # Using Atom
 
-Install Node.js 24+ and [Ollama](https://ollama.com/download). Start Ollama, then run these commands in a trusted project folder.
+Install Node.js 24+, Git and [Ollama](https://ollama.com/download). Start Ollama, then run these commands in a trusted project folder.
 
 ```sh
-npm install -g atom-ollama-cli
+npm install -g github:saheemOlogN/Atom
 atom
 ```
 
