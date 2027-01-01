@@ -1,6 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { isUtf8 } from 'node:buffer'
 
 const definitions = {
   list: ['List workspace files recursively', []],
@@ -75,8 +76,19 @@ export async function execute({ name, arguments: args }, approve) {
   if (name === 'write') {
     const file = check(args.path)
     const exists = lstatSync(file, { throwIfNoEntry: false })
-    if (!await approve((exists ? 'Replace ' : 'Create ') + file + '\n' + args.content)) return 'Denied'
+    let before
+    if (exists) {
+      if (!exists.isFile() || exists.size > 256000) throw new Error('Cannot review this file safely')
+      const bytes = readFileSync(file)
+      if (!isUtf8(bytes) || bytes.includes(0)) throw new Error('Expected a UTF-8 text file')
+      before = bytes.toString()
+    }
+    if (before === args.content) return 'No changes to ' + file
+    if (!await approve({ file, before, after: args.content })) return 'Denied'
     check(file)
+    if (exists && !readFileSync(file).equals(Buffer.from(before))) {
+      throw new Error('File changed during review. Read it again before editing.')
+    }
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, args.content, { flag: exists ? 'w' : 'wx' })
     return 'Saved ' + file

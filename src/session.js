@@ -32,7 +32,8 @@ function showContext(history, size) {
   const next = { role: 'user', content: '' }
   const { turns, used, reserve } = contextWindow([system, ...history, next], size)
   const bars = Math.round(used / size * 16)
-  console.log('[' + '='.repeat(bars) + ' '.repeat(16 - bars) + ']  ~' + used + ' / ' + size + ' tokens')
+  const meter = tint(used > size * 0.75 ? 'yellow' : 'cyan', '='.repeat(bars))
+  console.log('[' + meter + ' '.repeat(16 - bars) + ']  ~' + used + ' / ' + size + ' tokens')
   console.log(turns + ' of ' + history.length / 2 + ' prior turns fit · ' + reserve + ' tokens reserved for replies')
 }
 
@@ -45,7 +46,7 @@ export async function session({ store, names, question, confirm, picker, menu, t
   let think = false
   const history = []
   if (!task) {
-    console.log('\n' + tint('green', display(model)) + '  ·  ' + size + ' tokens  ·  /help')
+    console.log('\n' + tint('green', display(model)) + '  ·  ' + size + ' tokens  ·  /history  /new  /help')
     const last = store.chats()[0]
     if (last) console.log('Continue with /resume ' + last.number + '  ·  ' + display(last.title).replace(/\s+/g, ' ').slice(0, 52))
   }

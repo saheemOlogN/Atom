@@ -1,6 +1,8 @@
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 import { styleText } from 'node:util'
+import { PassThrough } from 'node:stream'
+import { setImmediate } from 'node:timers/promises'
 
 export const interactive = Boolean(stdin.isTTY && stdout.isTTY)
 
@@ -18,17 +20,26 @@ export function display(value) {
 }
 
 export async function question(prompt) {
-  const terminal = createInterface({ input: stdin, output: stdout })
+  const input = interactive ? new PassThrough() : stdin
+  if (interactive) {
+    stdin.setRawMode(true)
+    stdin.pipe(input)
+  }
+  const terminal = createInterface({ input, output: stdout })
+  const cancel = new AbortController()
+  terminal.once('close', () => cancel.abort())
   try {
-    return await terminal.question(prompt)
+    return await terminal.question(prompt, { signal: cancel.signal })
+  } catch (error) {
+    if (error.name === 'AbortError') return '/exit'
+    throw error
   } finally {
     terminal.close()
+    if (interactive) {
+      stdin.unpipe(input)
+      stdin.pause()
+      await setImmediate()
+      stdin.setRawMode(false)
+    }
   }
-}
-
-export async function confirm(preview) {
-  if (!interactive) return false
-  console.log('\n' + display(preview).trimEnd() + '\n')
-  const answer = await question(tint('yellow', 'Approve once? [y/N] '))
-  return /^y(es)?$/i.test(answer.trim())
 }

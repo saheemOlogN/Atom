@@ -28,8 +28,9 @@ export async function solve(model, messages, approve, { ask = chat, think = fals
       }
       messages.push({ role: 'tool', tool_name: name, content })
       if (content === 'Denied') {
-        log('yellow', 'Permission denied. Stopped.')
-        return 'Permission denied. Stopped.'
+        const result = name === 'write' ? 'Change rejected. File left untouched.' : 'Permission denied. Stopped.'
+        log('yellow', result)
+        return result
       }
       if (content.startsWith('Error:')) log('red', content.split('\n')[0])
       else if (name === 'run') log(content.startsWith('Exit 0\n') ? 'green' : 'red', content.split('\n')[0])

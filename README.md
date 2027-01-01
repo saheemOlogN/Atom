@@ -10,7 +10,7 @@ Atom works in the folder you open. It uses [Ollama](https://ollama.com/) to answ
 
 Imagine a shopping cart that loses its contents after a refresh. You can ask Atom to trace the cart from the checkout screen back to storage. It can search the project, read the relevant files and explain where the state disappears.
 
-When you ask for a fix, Atom can propose a file update and a regression test. You can review the code, approve the write and decide whether to run the test. Come back tomorrow and resume the same conversation from that project.
+When you ask for a fix, Atom can propose a file update and a regression test. A color-coded diff shows exactly which lines would change. You can accept or reject each file and decide whether to run the test. Come back tomorrow and choose the conversation from that project's saved chats.
 
 ## How it works
 

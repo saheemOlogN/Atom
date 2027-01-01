@@ -1,6 +1,7 @@
 import { on } from 'node:events'
 import { emitKeypressEvents } from 'node:readline'
 import { stdin, stdout } from 'node:process'
+import { setImmediate } from 'node:timers/promises'
 import { display, tint } from './terminal.js'
 
 export async function pick(title, names, { selected = 0, input = stdin, output = stdout, colors, action = 'select' } = {}) {
@@ -47,6 +48,7 @@ export async function pick(title, names, { selected = 0, input = stdin, output =
     }
   } finally {
     input.pause()
+    await setImmediate()
     input.setRawMode(raw)
   }
 }

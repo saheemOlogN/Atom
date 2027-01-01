@@ -26,6 +26,13 @@ test('arrow keys move and wrap, Enter confirms', async () => {
   assert.equal(await press('\r', 1), 'two')
 })
 
+test('longer menus support paging and jump keys', async () => {
+  assert.equal(await press('\x1b[F\r'), 'three')
+  assert.equal(await press('\x1b[H\r', 2), 'one')
+  assert.equal(await press('\x1b[6~\r'), 'three')
+  assert.equal(await press('\x1b[5~\r', 2), 'one')
+})
+
 test('cancel restores the input mode', async () => {
   assert.equal(await press('q'), undefined)
   assert.equal(await press('\x03'), undefined)
