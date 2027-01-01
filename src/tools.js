@@ -1,0 +1,90 @@
+import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+
+const definitions = {
+  list: ['List workspace files recursively', []],
+  read: ['Read a relative text file', ['path']],
+  search: ['Find literal text in workspace files', ['query']],
+  write: ['Create or replace a file with its complete contents', ['path', 'content']],
+  run: ['Request permission to run a shell command', ['command']]
+}
+
+export const tools = Object.entries(definitions).map(([name, [description, required]]) => ({
+  type: 'function',
+  function: {
+    name, description,
+    parameters: {
+      type: 'object', required,
+      properties: Object.fromEntries(required.map(key => [key, { type: 'string' }]))
+    }
+  }
+}))
+
+function check(path) {
+  let current = '.'
+  for (const part of path.split(/[\\/]/)) {
+    if (!part || part.startsWith('.') || /[:\x00-\x1f]|[. ]$/.test(part) ||
+        /^(node_modules|con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(part)) {
+      throw new Error('Use a relative, non-hidden workspace path')
+    }
+    current = join(current, part)
+    const stat = lstatSync(current, { throwIfNoEntry: false })
+    if (stat && !(stat.isDirectory() || (stat.isFile() && stat.nlink === 1))) {
+      throw new Error('Special files and links are excluded')
+    }
+  }
+  return current
+}
+
+function read(path) {
+  const file = check(path)
+  if (lstatSync(file).size > 256000) throw new Error('File too large')
+  return readFileSync(file, 'utf8')
+}
+
+function* files(dir = '.') {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || ['node_modules', 'dist', 'coverage'].includes(entry.name)) continue
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) yield* files(path)
+    if (entry.isFile()) yield path
+  }
+}
+
+export async function execute({ name, arguments: args }, approve) {
+  const spec = tools.find(tool => tool.function.name === name)
+  if (!spec || spec.function.parameters.required.some(key => typeof args?.[key] !== 'string')) {
+    throw new Error('Invalid tool or arguments')
+  }
+  if (name === 'read') return read(args.path).slice(0, 16000)
+  if (name === 'list' || name === 'search') {
+    const lines = []
+    for (const file of files()) {
+      if (name === 'list') lines.push(file)
+      else {
+        try {
+          const content = read(file)
+          if (!content.includes('\0') && content.includes(args.query)) lines.push(file)
+        } catch { continue }
+      }
+      if (lines.length >= 250) break
+    }
+    return lines.join('\n') || 'No files found'
+  }
+  if (name === 'write') {
+    const file = check(args.path)
+    const exists = lstatSync(file, { throwIfNoEntry: false })
+    if (!await approve((exists ? 'Replace ' : 'Create ') + file + '\n' + args.content)) return 'Denied'
+    check(file)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, args.content, { flag: exists ? 'w' : 'wx' })
+    return 'Saved ' + file
+  }
+  if (!await approve('Run with full user permissions: ' + JSON.stringify(args.command))) return 'Denied'
+  const result = spawnSync(args.command, {
+    shell: true, encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe']
+  })
+  if (result.error) throw result.error
+  return ('Exit ' + result.status + '\n' + result.stdout + result.stderr).slice(-12000)
+}
