@@ -17,7 +17,10 @@
     "test": "node --test",
     "start": "node bin/atom.js"
   },
-  "repository": "github:saheemOlogN/Atom",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saheemOlogN/Atom.git"
+  },
   "license": "Apache-2.0",
   "dependencies": {
     "chromadb": "^3.5.0",
