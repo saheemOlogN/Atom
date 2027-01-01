@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { setImmediate } from 'node:timers/promises'
 import { discover } from '../src/setup.js'
 import { display, interactive, log, question, tint } from '../src/terminal.js'
 import { confirm } from '../src/review.js'
@@ -19,6 +20,7 @@ async function main() {
   const menu = interactive ? pick : null
   try {
     if (command === 'history') {
+      await setImmediate()
       const selected = await showHistory(store, menu)
       if (selected) {
         for (const row of store.history(selected)) {
