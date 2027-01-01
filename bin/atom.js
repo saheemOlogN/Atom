@@ -4,7 +4,8 @@ import { discover } from '../src/setup.js'
 import { display, interactive, log, question, tint } from '../src/terminal.js'
 import { confirm } from '../src/review.js'
 import { pick, pickModel } from '../src/picker.js'
-import { help, session, showHistory } from '../src/session.js'
+import { session, showHistory } from '../src/session.js'
+import { help } from '../src/commands.js'
 import { openStore } from '../src/storage.js'
 
 async function main() {

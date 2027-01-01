@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { isUtf8 } from 'node:buffer'
@@ -53,7 +53,28 @@ function* files(dir = '.') {
   }
 }
 
-export async function execute({ name, arguments: args }, approve) {
+export async function undo(changes, confirm) {
+  const change = changes.at(-1)
+  if (!change) return 'Nothing to undo in this session.'
+  const { file, before, after } = change
+  function verify() {
+    const stat = lstatSync(check(file), { throwIfNoEntry: false })
+    if (!stat?.isFile() || stat.size !== Buffer.byteLength(after) || !readFileSync(file).equals(Buffer.from(after))) {
+      throw new Error(file + ' has changed since Atom saved it. Undo stopped.')
+    }
+  }
+  verify()
+  if (!await confirm({ file, before: after, after: before ?? '', undo: true, remove: before === undefined })) {
+    return 'Undo canceled.'
+  }
+  verify()
+  if (before === undefined) unlinkSync(file)
+  else writeFileSync(file, before)
+  changes.pop()
+  return (before === undefined ? 'Removed ' : 'Restored ') + file
+}
+
+export async function execute({ name, arguments: args }, approve, changes) {
   const spec = tools.find(tool => tool.function.name === name)
   if (!spec || spec.function.parameters.required.some(key => typeof args?.[key] !== 'string')) {
     throw new Error('Invalid tool or arguments')
@@ -84,13 +105,15 @@ export async function execute({ name, arguments: args }, approve) {
       before = bytes.toString()
     }
     if (before === args.content) return 'No changes to ' + file
-    if (!await approve({ file, before, after: args.content })) return 'Denied'
+    const change = { file, before, after: args.content }
+    if (!await approve(change)) return 'Denied'
     check(file)
     if (exists && !readFileSync(file).equals(Buffer.from(before))) {
       throw new Error('File changed during review. Read it again before editing.')
     }
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, args.content, { flag: exists ? 'w' : 'wx' })
+    changes?.push(change)
     return 'Saved ' + file
   }
   if (!await approve('Run with full user permissions: ' + JSON.stringify(args.command))) return 'Denied'

@@ -7,7 +7,7 @@ function visible(line) {
     char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'))
 }
 
-export function formatDiff({ file, before, after }, color = tint) {
+export function formatDiff({ file, before, after, remove }, color = tint) {
   const old = before ?? ''
   const eol = text => text.includes('\r\n') ? 'CRLF' : 'LF'
   const mixed = text => text.includes('\r\n') && /(^|[^\r])\n/.test(text)
@@ -43,18 +43,48 @@ export function formatDiff({ file, before, after }, color = tint) {
       } else lines.push(text)
     }
   }
-  const title = (before === undefined ? 'Create ' : 'Update ') + visible(file)
+  const title = (remove ? 'Delete ' : before === undefined ? 'Create ' : 'Update ') + visible(file)
   const summary = color('green', '+' + added) + '  ' + color('red', '-' + removed)
   return [color('bold', title) + '    ' + summary, ...lines].join('\n')
 }
 
-export async function review(preview, menu = pick, print = console.log) {
+export async function review(preview, menu = pick, print = console.log, enableAll) {
   const change = typeof preview !== 'string'
   print('\n' + (change ? formatDiff(preview) : display(preview)))
   const labels = change ? ['Reject change', 'Accept change'] : ['Decline', 'Approve once']
+  if (preview.undo) labels.splice(0, 2, 'Cancel undo', preview.remove ? 'Delete created file' : 'Restore previous version')
+  else if (change && enableAll) labels.push('Accept all file changes this session')
   const title = change ? 'Apply changes to ' + preview.file + '?' : 'Allow this action?'
-  const choice = await menu(title, labels, { colors: ['red', 'green'], action: 'confirm' })
+  const choice = await menu(title, labels, { colors: ['red', 'green', 'yellow'], action: 'confirm' })
+  if (choice === 2 && labels.length === 3) {
+    enableAll()
+    return true
+  }
   return choice === 1
+}
+
+export function fileApprovals(menu, confirmOnce, print = console.log) {
+  let automatic = false
+  function setMode(value) {
+    automatic = value
+    print(automatic ? 'Auto-accepting file writes until exit. Use /approvals to switch back.' : 'Reviewing each file write.')
+  }
+  return {
+    get automatic() { return automatic },
+    async configure() {
+      if (!menu) return
+      const choice = await menu('File approvals · shell commands always ask', [
+        'Review every file change', 'Accept all file changes this session'
+      ], { selected: automatic ? 1 : 0 })
+      if (choice !== undefined) setMode(choice === 1)
+    },
+    async approve(preview) {
+      if (!menu || typeof preview === 'string' || preview.undo) return confirmOnce(preview)
+      if (!automatic) return review(preview, menu, print, () => setMode(true))
+      print('\n' + formatDiff(preview))
+      return true
+    }
+  }
 }
 
 export async function confirm(preview) {

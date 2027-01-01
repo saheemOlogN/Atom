@@ -3,7 +3,7 @@ import { execute, tools } from './tools.js'
 import { display, log } from './terminal.js'
 import { contextWindow } from './context.js'
 
-export async function solve(model, messages, approve, { ask = chat, think = false, size = 4096, docs = '' } = {}) {
+export async function solve(model, messages, approve, { ask = chat, think = false, size = 4096, docs = '', changes } = {}) {
   for (let step = 0; step < 16; step++) {
     const context = contextWindow(messages, size, docs)
     const start = Date.now()
@@ -22,7 +22,7 @@ export async function solve(model, messages, approve, { ask = chat, think = fals
       log('cyan', '  → ' + name + ' ' + (args?.path || args?.query || ''))
       let content
       try {
-        content = await execute(call.function, approve)
+        content = await execute(call.function, approve, changes)
       } catch (error) {
         content = 'Error: ' + error.message
       }

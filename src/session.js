@@ -3,16 +3,9 @@ import { solve } from './agent.js'
 import { display, log, tint } from './terminal.js'
 import { knowledge } from './rag/search.js'
 import { contextWindow, system } from './context.js'
-
-export const help = [
-  '/history       Browse this project’s chats',
-  '/resume [id]   Continue a saved chat',
-  '/context [n]   Inspect the window or set its size in tokens',
-  '/new           Start fresh without deleting history',
-  '/model         Choose another model',
-  '/think         Toggle extended reasoning',
-  '/exit          Leave Atom'
-].join('\n')
+import { fileApprovals } from './review.js'
+import { undo } from './tools.js'
+import { commandInput, help } from './commands.js'
 
 export async function showHistory(store, menu, current) {
   const chats = store.chats()
@@ -45,8 +38,10 @@ export async function session({ store, names, question, confirm, picker, menu, t
   let size = 4096
   let think = false
   const history = []
+  const changes = []
+  const approvals = fileApprovals(menu, confirm)
   if (!task) {
-    console.log('\n' + tint('green', display(model)) + '  ·  ' + size + ' tokens  ·  /history  /new  /help')
+    console.log('\n' + tint('green', display(model)) + '  ·  ' + size + ' tokens  ·  Type / for commands')
     const last = store.chats()[0]
     if (last) console.log('Continue with /resume ' + last.number + '  ·  ' + display(last.title).replace(/\s+/g, ' ').slice(0, 52))
   }
@@ -54,12 +49,31 @@ export async function session({ store, names, question, confirm, picker, menu, t
   try {
     do {
       const label = number ? 'atom #' + number + ' > ' : 'atom > '
-      const prompt = task || (await question(tint('cyan', label))).trim()
+      const mode = approvals.automatic ? tint('yellow', '[auto files] ') : ''
+      const prompt = task || (await question(mode + tint('cyan', label), commandInput)).trim()
       if (!prompt) continue
       const [command, value] = prompt.split(/\s+/)
       if (command === '/exit') break
-      if (command === '/help') {
+      if (command === '/help' || command === '/') {
         console.log(help)
+        continue
+      }
+      if (command === '/approvals') {
+        await approvals.configure()
+        continue
+      }
+      if (command === '/undo') {
+        try {
+          const count = changes.length
+          const result = await undo(changes, confirm)
+          if (changes.length < count) {
+            history.push({ role: 'user', content: '/undo' }, { role: 'assistant', content: result })
+            if (number) store.save('/undo', result, number)
+          }
+          log('cyan', result)
+        } catch (error) {
+          log('red', error.message)
+        }
         continue
       }
       if (command === '/history' || command === '/resume') {
@@ -112,7 +126,7 @@ export async function session({ store, names, question, confirm, picker, menu, t
       try {
         const docs = await rag.context(prompt)
         const user = { role: 'user', content: prompt }
-        const answer = await solve(model, [system, ...history, user], confirm, { think, size, docs })
+        const answer = await solve(model, [system, ...history, user], approvals.approve, { think, size, docs, changes })
         number = store.save(prompt, answer, number)
         history.push(user, { role: 'assistant', content: answer })
       } catch (error) {

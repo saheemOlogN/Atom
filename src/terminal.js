@@ -1,4 +1,5 @@
 import { createInterface } from 'node:readline/promises'
+import { emitKeypressEvents } from 'node:readline'
 import { stdin, stdout } from 'node:process'
 import { styleText } from 'node:util'
 import { PassThrough } from 'node:stream'
@@ -19,13 +20,18 @@ export function display(value) {
   return String(value).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, '')
 }
 
-export async function question(prompt) {
+export async function question(prompt, handleKeys) {
   const input = interactive ? new PassThrough() : stdin
+  const terminal = createInterface({ input, output: stdout })
+  const onKey = interactive && handleKeys?.(terminal)
   if (interactive) {
     stdin.setRawMode(true)
-    stdin.pipe(input)
+    if (onKey) {
+      emitKeypressEvents(stdin)
+      stdin.on('keypress', onKey)
+      stdin.resume()
+    } else stdin.pipe(input)
   }
-  const terminal = createInterface({ input, output: stdout })
   const cancel = new AbortController()
   terminal.once('close', () => cancel.abort())
   try {
@@ -36,7 +42,8 @@ export async function question(prompt) {
   } finally {
     terminal.close()
     if (interactive) {
-      stdin.unpipe(input)
+      if (onKey) stdin.off('keypress', onKey)
+      else stdin.unpipe(input)
       stdin.pause()
       await setImmediate()
       stdin.setRawMode(false)
