@@ -2,6 +2,26 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execute } from '../src/tools.js'
 import { solve } from '../src/agent.js'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+test('approved create, search, replace and command execution', async () => {
+  const cwd = process.cwd()
+  const dir = mkdtempSync(join(tmpdir(), 'atom-tools-'))
+  process.chdir(dir)
+  try {
+    const call = (name, args) => execute({ name, arguments: args }, async () => true)
+    const path = join('src', 'hello.js')
+    await call('write', { path, content: 'console.log(42)' })
+    assert.equal(await call('search', { query: '42' }), path)
+    await call('write', { path, content: 'console.log(123)' })
+    assert.match(await call('run', { command: 'node src/hello.js' }), /Exit 0\s+123/)
+  } finally {
+    process.chdir(cwd)
+    rmSync(dir, { recursive: true })
+  }
+})
 
 test('blocks traversal, hidden files and absolute paths', async () => {
   for (const path of ['../outside', '.env', 'C:\\file', '/etc/passwd', 'src/../../x']) {

@@ -14,7 +14,7 @@ export async function ollama(route, body) {
 
 export async function models() {
   const { models } = await ollama('tags')
-  return models.map(model => model.name)
+  return models.filter(model => !model.remote_host && !model.name.endsWith('cloud')).map(model => model.name)
 }
 
 export async function chat(model, messages, tools) {

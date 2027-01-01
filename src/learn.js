@@ -1,13 +1,19 @@
-import { load } from 'cheerio'
+import { parse } from 'parse5'
 import { createHash } from 'node:crypto'
 import { ollama, models } from './ollama.js'
 import { withChroma } from './chroma.js'
 
 export function extract(html) {
-  const $ = load(html)
-  $('script,style,nav,footer,noscript').remove()
-  const root = $('main').length ? $('main') : $('body')
-  return root.text().replace(/\s+/g, ' ').trim().match(/.{1,1200}/g)?.slice(0, 40) || []
+  const stack = [parse(html)]
+  const text = []
+  while (stack.length) {
+    const node = stack.pop()
+    if (['head', 'script', 'style', 'nav', 'footer', 'noscript'].includes(node.nodeName)) continue
+    if (node.nodeName === '#text') text.push(node.value)
+    const children = node.childNodes || []
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i])
+  }
+  return text.join(' ').replace(/\s+/g, ' ').trim().match(/.{1,1200}/g)?.slice(0, 40) || []
 }
 
 export async function learn(store, source) {
@@ -15,7 +21,12 @@ export async function learn(store, source) {
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Provide an HTTPS documentation URL')
   const response = await fetch(url, { signal: AbortSignal.timeout(15000) })
   if (!response.ok) throw new Error('HTTP ' + response.status)
-  const chunks = extract(await response.text())
+  let html = ''
+  for await (const part of response.body.pipeThrough(new TextDecoderStream())) {
+    html += part
+    if (html.length > 2000000) throw new Error('Documentation page too large')
+  }
+  const chunks = extract(html)
   if (!chunks.length) throw new Error('No readable text found')
   store.learn(url.href, chunks)
   return chunks.length
