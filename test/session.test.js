@@ -10,7 +10,8 @@ test('resuming sends saved turns to Ollama and starting fresh isolates the next 
   const dir = mkdtempSync(join(tmpdir(), 'atom-session-'))
   const store = openStore(dir)
   const id = store.save('Use blue', 'Understood')
-  const inputs = ['', '/resume ' + id, '/context 8192', 'What color?', '/new', 'Hello', '/exit']
+  const inputs = ['/model', '/resume ' + id, '/context 8192', 'What color?', '/new', 'Hello', '/exit']
+  let picks = 0
   const requests = []
   t.mock.method(globalThis, 'fetch', async (_, options) => {
     requests.push(JSON.parse(options.body))
@@ -19,9 +20,12 @@ test('resuming sends saved turns to Ollama and starting fresh isolates the next 
   try {
     await session({
       store, names: [process.env.ATOM_MODEL || 'test-model'],
+      picker: names => picks++ === 0 ? names[0] : undefined,
       question: async () => inputs.shift(), confirm: async () => false
     })
     assert.equal(requests.length, 2)
+    assert.equal(picks, 2)
+    assert.equal(requests[0].model, process.env.ATOM_MODEL || 'test-model')
     assert.equal(requests[0].options.num_ctx, 8192)
     assert.equal(requests[0].messages[1].content, 'Use blue')
     assert.equal(requests[0].messages[2].content, 'Understood')

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { discover } from '../src/setup.js'
-import { confirm, display, interactive, question } from '../src/terminal.js'
+import { confirm, interactive, log, question } from '../src/terminal.js'
+import { pickModel } from '../src/picker.js'
 import { help, session, showHistory } from '../src/session.js'
 import { openStore } from '../src/storage.js'
 
@@ -27,13 +28,14 @@ async function main() {
     const names = await discover(interactive ? confirm : null)
     if (!names.length) return
     if (command === 'models') return console.log(names.join('\n'))
-    await session({ store, names, question, confirm, task: args.join(' ') })
+    const picker = interactive ? pickModel : null
+    await session({ store, names, question, confirm, picker, task: args.join(' ') })
   } finally {
     store.close()
   }
 }
 
 main().catch(error => {
-  console.error('Atom:', display(error.message))
+  log('red', 'Atom: ' + error.message)
   process.exitCode = 1
 })

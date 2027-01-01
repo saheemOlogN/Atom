@@ -1,6 +1,6 @@
 import { choose } from './setup.js'
 import { solve } from './agent.js'
-import { display } from './terminal.js'
+import { display, log, tint } from './terminal.js'
 import { knowledge } from './rag/search.js'
 import { contextWindow, system } from './context.js'
 
@@ -32,8 +32,8 @@ function showContext(history, size) {
   console.log(turns + ' of ' + history.length / 2 + ' prior turns fit · ' + reserve + ' tokens reserved for replies')
 }
 
-export async function session({ store, names, question, confirm, task }) {
-  let model = await choose(names, task ? null : question)
+export async function session({ store, names, question, confirm, picker, task }) {
+  let model = await choose(names, task ? null : picker)
   if (!model) return
   const rag = knowledge(store, names)
   let number
@@ -41,7 +41,7 @@ export async function session({ store, names, question, confirm, task }) {
   let think = false
   const history = []
   if (!task) {
-    console.log('\n' + model + '  ·  ' + size + ' tokens  ·  /help')
+    console.log('\n' + tint('green', display(model)) + '  ·  ' + size + ' tokens  ·  /help')
     const last = store.chats()[0]
     if (last) console.log('Continue with /resume ' + last.number + '  ·  ' + display(last.title).replace(/\s+/g, ' ').slice(0, 52))
   }
@@ -49,7 +49,7 @@ export async function session({ store, names, question, confirm, task }) {
   try {
     do {
       const label = number ? 'atom #' + number + ' > ' : 'atom > '
-      const prompt = task || (await question(label)).trim()
+      const prompt = task || (await question(tint('cyan', label))).trim()
       if (!prompt) continue
       const [command, value] = prompt.split(/\s+/)
       if (command === '/exit') break
@@ -104,13 +104,12 @@ export async function session({ store, names, question, confirm, task }) {
       }
       if (command === '/think') {
         think = !think
-        console.log(think ? 'Extended reasoning requested.' : 'Short answers requested.')
+        console.log(tint('magenta', think ? 'Extended reasoning requested.' : 'Short answers requested.'))
         continue
       }
       if (command === '/model') {
-        model = await choose(names, question, model)
-        if (!model) break
-        console.log('Using ' + model)
+        model = await choose(names, picker, model) || model
+        console.log(tint('green', 'Using ' + display(model)))
         continue
       }
 
@@ -122,7 +121,7 @@ export async function session({ store, names, question, confirm, task }) {
         history.push(user, { role: 'assistant', content: answer })
       } catch (error) {
         if (task) throw error
-        console.error('Atom:', display(error.message))
+        log('red', 'Atom: ' + error.message)
       }
     } while (!task)
   } finally {

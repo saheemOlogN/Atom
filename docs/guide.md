@@ -7,7 +7,9 @@ npm install -g github:saheemOlogN/Atom
 atom
 ```
 
-Select a chat model by number or name. Press Enter for the default. Set `ATOM_MODEL` to an installed model name to change the default. Choose a model with tool support for file operations. Atom offers to open the Ollama download page if it cannot find Ollama. It can also offer to pull Qwen when there are no chat models.
+Use **↑** and **↓** to highlight a chat model, then press **Enter** to select it. **Esc** cancels startup or keeps the current model when switching with `/model`. Set `ATOM_MODEL` to an installed model name to change the default. Choose a model with tool support for file operations. Atom offers to open the Ollama download page if it cannot find Ollama. It can also offer to pull Qwen when there are no chat models.
+
+Thinking appears in magenta, tools and retrieval in cyan, successful actions in green, approvals and warnings in yellow, and errors in red. Set `NO_COLOR=1` for plain text. Redirected output stays uncolored.
 
 ## Conversations
 

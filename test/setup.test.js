@@ -27,10 +27,14 @@ test('empty list offers a model download', async () => {
   assert.deepEqual(await discover(async () => true, async () => names, run), names)
 })
 
-test('picker retries invalid choices and excludes embedding models', async () => {
-  const answers = ['9', '2']
+test('picker starts at the preferred model and excludes embeddings', async () => {
   const names = ['first', 'nomic-embed-text', 'second']
-  assert.equal(await choose(names, async () => answers.shift(), ''), 'second')
-  assert.equal(await choose(names, async () => '', 'second'), 'second')
-  assert.equal(await choose(names, async () => 'q', ''), undefined)
+  const pick = (chat, index, embeddings) => {
+    assert.deepEqual(chat, ['first', 'second'])
+    assert.deepEqual(embeddings, ['nomic-embed-text'])
+    return chat[index]
+  }
+  assert.equal(await choose(names, pick, 'second'), 'second')
+  assert.equal(await choose(names, null, ''), 'first')
+  assert.equal(await choose(names, () => undefined, ''), undefined)
 })

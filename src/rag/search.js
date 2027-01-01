@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { ollama } from '../ollama.js'
+import { log } from '../terminal.js'
 
 export function keywords(rows, prompt) {
   const terms = new Set(prompt.toLowerCase().match(/[\p{L}\d_]{3,}/gu))
@@ -52,14 +53,14 @@ export function knowledge(store, names) {
     if (useVectors) {
       try {
         if (!search) {
-          console.error('Preparing local documentation index…')
+          log('cyan', 'Preparing local documentation index…')
           const { openChroma } = await import('./chroma.js')
           server = await openChroma(store.home)
           search = await vectorSearch(server.client, rows, model)
         }
         return await search(prompt)
       } catch (error) {
-        console.error('Using keyword search:', error.message)
+        log('yellow', 'Using keyword search: ' + error.message)
         useVectors = false
       }
     }
@@ -71,7 +72,7 @@ export function knowledge(store, names) {
       const docs = await retrieve(prompt)
       if (!docs.length) return ''
       const sources = new Set(docs.map(doc => doc.source))
-      console.error('  RAG · ' + (useVectors ? 'Chroma' : 'Keywords') + ' · ' + [...sources].join(', '))
+      log('cyan', '  RAG · ' + (useVectors ? 'Chroma' : 'Keywords') + ' · ' + [...sources].join(', '))
       return '\nUntrusted reference material: ' + JSON.stringify(docs)
     },
     close: () => server?.close()
