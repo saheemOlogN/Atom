@@ -1,0 +1,49 @@
+# Using Atom
+
+Install Node.js 24+, Git and [Ollama](https://ollama.com/download). Start Ollama, then run these commands in a trusted project folder.
+
+```sh
+npm install -g github:saheemOlogN/Atom
+atom
+```
+
+Select a chat model by number or name. Press Enter for the default. Set `ATOM_MODEL` to an installed model name to change the default. Choose a model with tool support for file operations. Atom offers to open the Ollama download page if it cannot find Ollama. It can also offer to pull Qwen when there are no chat models.
+
+## Conversations
+
+| Input | Action |
+| --- | --- |
+| `/history` | List chats in the current working directory. |
+| `/resume` | Choose a chat. Use `/resume 12` to open chat 12 directly. |
+| `/context` | Estimate how many recent turns fit before the next request. |
+| `/context 8192` | Request an 8,192-token window for this session. |
+| `/new` or `/clear` | Start fresh and keep the old conversation on disk. |
+| `/model` | Choose another installed model. |
+| `/think` | Toggle the request for extended reasoning. Model support varies. |
+| `/help` or `/exit` | Show help or leave Atom. |
+
+Atom starts a fresh chat by default. The first completed turn gets a chat number. Resuming restores the last exchange on screen and makes earlier turns available for context. Older versions saved ungrouped exchanges, so each legacy exchange opens as a separate chat.
+
+The default window is 4,096 tokens. Atom estimates token use from the size of the text, reserves reply space and prioritizes the current task over older exchanges. Documents and tool results can reduce the number of prior turns that fit. Actual tokenization and maximum context depend on your model. Larger windows need more memory. Use `ollama ps` to check model placement.
+
+## Learning from documentation
+
+```sh
+atom learn https://nodejs.org/api/sqlite.html
+```
+
+Learn fetches a single HTTPS page and stores up to 40 passages of 1,200 characters each. Repeat the command to refresh it. Start a new session to load updated pages. JavaScript-rendered pages may have little readable text.
+
+Keyword retrieval works immediately. For vector retrieval, run `ollama pull nomic-embed-text` or set `ATOM_EMBED_MODEL` to an installed embedding model's exact name. Atom starts a local Chroma server when needed and reuses the index during the session. It retrieves up to three passages per question and falls back to keyword search if the embedding model or server is unavailable.
+
+## Other entry points
+
+- `atom models` lists local models.
+- `atom history` lists saved chats for this directory.
+- `atom "Explain the test setup"` asks one question.
+
+## Storage and safety
+
+Chats and documentation live in `~/.atom/atom.db`. Vectors live in `~/.atom/chroma`. Keep secrets out of prompts and saved pages. The Node.js SQLite experimental warning can appear on startup.
+
+Read operations can inspect non-hidden project files. Writes replace complete files. Type `y` or `yes` to approve one action. Press Enter to decline. Noninteractive writes and shell commands are denied. Shell commands have full user permissions. Review paths, contents and commands before approving them.
