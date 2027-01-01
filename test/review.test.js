@@ -44,19 +44,21 @@ test('reject, cancel, accept and concurrent edits preserve the right file conten
   const write = (path, content, approve) => execute({ name: 'write', arguments: { path, content } }, approve)
   try {
     const { file, before, after } = update
+    const edit = (oldText, newText, approve) =>
+      execute({ name: 'edit', arguments: { path: file, oldText, newText } }, approve)
     writeFileSync(file, before)
     await write('new/file.js', after, () => false)
     assert.equal(existsSync('new'), false)
     for (const choice of [undefined, 0]) {
-      await write(file, after, change => review(change, () => choice, () => {}))
+      await edit('b', 'x', change => review(change, () => choice, () => {}))
       assert.equal(readFileSync(file, 'utf8'), before)
     }
-    await write(file, after, change => {
+    await edit('b', 'x', change => {
       assert.deepEqual(change, update)
       return true
     })
     assert.equal(readFileSync(file, 'utf8'), after)
-    await assert.rejects(write(file, before, () => {
+    await assert.rejects(edit('x', 'b', () => {
       writeFileSync(file, 'another edit')
       return true
     }), /changed during review/)

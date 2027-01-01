@@ -51,7 +51,7 @@ export async function chat(model, messages, tools, write, think = false, size = 
   const request = fast ? fastRequest(messages, tools) : { messages, tools, think }
   const body = await ollama('chat', {
     model, ...request, stream: true, keep_alive: '10m',
-    options: fast ? { num_ctx: size, num_predict: Math.min(size, 2048), temperature: 0.1 } : { num_ctx: size }
+    options: fast ? { num_ctx: size, num_predict: Math.min(size, 2048), temperature: 0 } : { num_ctx: size }
   })
   return readReply(body, write, fast)
 }

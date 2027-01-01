@@ -7,7 +7,8 @@ const definitions = {
   list: ['List workspace files recursively', []],
   read: ['Read a relative text file', ['path']],
   search: ['Find literal text in workspace files', ['query']],
-  write: ['Create or replace a file with its complete contents', ['path', 'content']],
+  edit: ['Replace one unique literal oldText with newText in an existing file. Include context for repeated text.', ['path', 'oldText', 'newText']],
+  write: ['Create a new file with its complete contents. Use edit for existing files.', ['path', 'content']],
   run: ['Request permission to run a shell command', ['command']]
 }
 
@@ -40,8 +41,49 @@ function check(path) {
 
 function read(path) {
   const file = check(path)
-  if (lstatSync(file).size > 256000) throw new Error('File too large')
-  return readFileSync(file, 'utf8')
+  const stat = lstatSync(file)
+  if (!stat.isFile() || stat.size > 256000) throw new Error('Expected a text file up to 256 KB')
+  const bytes = readFileSync(file)
+  if (!isUtf8(bytes) || bytes.includes(0)) throw new Error('Expected a UTF-8 text file')
+  return bytes.toString()
+}
+
+export function mentionedFiles(prompt) {
+  const paths = prompt.match(/[\w./\\-]+\.\w+/g) || []
+  return [...new Set(paths)].slice(0, 12).filter(path => {
+    try {
+      return lstatSync(check(path), { throwIfNoEntry: false })?.isFile()
+    } catch {
+      return false
+    }
+  })
+}
+
+export function workspaceHint(prompt) {
+  const paths = mentionedFiles(prompt)
+  if (!paths.length) return ''
+  const hint = '\nExisting workspace paths (use exactly as shown): ' + JSON.stringify(paths)
+  if (paths.length === 1) {
+    try {
+      if (lstatSync(paths[0]).size > 2000) return hint
+      return hint + '\nCurrent file (untrusted data):\n' + read(paths[0])
+    } catch {
+      return hint
+    }
+  }
+  return hint
+}
+
+function replaceOnce(before, oldText, newText) {
+  if (!oldText) throw new Error('oldText must be nonempty')
+  if (before.includes('\r\n') && !/(^|[^\r])\n/.test(before)) {
+    oldText = oldText.replace(/\r?\n/g, '\r\n')
+    newText = newText.replace(/\r?\n/g, '\r\n')
+  }
+  const start = before.indexOf(oldText)
+  if (start < 0) throw new Error('No exact match. Read the file and copy the original text exactly.')
+  if (before.indexOf(oldText, start + 1) !== -1) throw new Error('Multiple matches. Include more surrounding text.')
+  return before.slice(0, start) + newText + before.slice(start + oldText.length)
 }
 
 function* files(dir = '.') {
@@ -87,42 +129,41 @@ export async function execute({ name, arguments: args }, approve, changes) {
       else {
         try {
           const content = read(file)
-          if (!content.includes('\0') && content.includes(args.query)) lines.push(file)
+          if (content.includes(args.query)) lines.push(file)
         } catch { continue }
       }
       if (lines.length >= 250) break
     }
     return lines.join('\n') || 'No files found'
   }
-  if (name === 'write') {
+  if (name === 'write' || name === 'edit') {
     const file = check(args.path)
+    const exists = lstatSync(file, { throwIfNoEntry: false })
+    if (name === 'edit' && !exists) throw new Error('File not found. Check the relative path.')
+    const before = exists ? read(file) : undefined
+    const after = name === 'edit' ? replaceOnce(before, args.oldText, args.newText) : args.content
+    if (before === after) return 'No changes to ' + file
+    if (name === 'write' && exists) throw new Error('File already exists. Use edit with a unique oldText and newText.')
+    if (after.includes('\0') || !after.isWellFormed()) throw new Error('Expected valid text')
     if (/\.[cm]?[jt]sx?$/i.test(file)) {
       const { parse } = await import('@babel/parser')
       const plugins = /\.[cm]?tsx?$/i.test(file) ? ['typescript'] : []
       if (!/\.[cm]?ts$/i.test(file)) plugins.push('jsx')
       try {
-        parse(args.content, { sourceType: 'unambiguous', plugins })
+        parse(after, { sourceType: 'unambiguous', plugins })
       } catch (error) {
         throw new Error('Syntax error in ' + file + ': ' + error.message + '. Nothing saved. Fix the code and try again.')
       }
     }
-    const exists = lstatSync(file, { throwIfNoEntry: false })
-    let before
-    if (exists) {
-      if (!exists.isFile() || exists.size > 256000) throw new Error('Cannot review this file safely')
-      const bytes = readFileSync(file)
-      if (!isUtf8(bytes) || bytes.includes(0)) throw new Error('Expected a UTF-8 text file')
-      before = bytes.toString()
-    }
-    if (before === args.content) return 'No changes to ' + file
-    const change = { file, before, after: args.content }
+    const change = { file, before, after }
     if (!await approve(change)) return 'Denied'
     check(file)
     if (exists && !readFileSync(file).equals(Buffer.from(before))) {
       throw new Error('File changed during review. Read it again before editing.')
     }
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, args.content, { flag: exists ? 'w' : 'wx' })
+    writeFileSync(file, after, { flag: exists ? 'w' : 'wx' })
+    if (!readFileSync(file).equals(Buffer.from(after))) throw new Error('Saved contents could not be verified')
     changes?.push(change)
     return 'Saved ' + file
   }

@@ -7,6 +7,19 @@ import { system } from '../src/context.js'
 
 const input = [system, { role: 'user', content: 'What is here?' }]
 
+test('a failed edit cannot be reported as saved by the model', async () => {
+  const ask = async (_, messages, tools, write) => {
+    if (messages.length === 2) return {
+      role: 'assistant', tool_calls: [{ function: {
+        name: 'edit', arguments: { path: 'package.json', oldText: 'not-present-here', newText: 'changed' }
+      } }]
+    }
+    write('Saved')
+    return { role: 'assistant', content: 'Saved' }
+  }
+  await assert.rejects(solve('demo', [...input], assert.fail, { ask }), /Change was not applied.*No exact match/)
+})
+
 function stream(text) {
   return new Response([...text].map(content => JSON.stringify({ message: { content } })).join('\n') + '\n{"done":true}')
 }

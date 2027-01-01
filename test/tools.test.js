@@ -16,7 +16,7 @@ test('approved create, search, replace and command execution', async () => {
     const path = join('src', 'hello.js')
     await call('write', { path, content: 'console.log(42)' })
     assert.equal(await call('search', { query: '42' }), path)
-    await call('write', { path, content: 'console.log(123)' })
+    await call('edit', { path, oldText: '42', newText: '123' })
     const output = await call('run', { command: 'node src/hello.js' })
     assert.match(stripVTControlCharacters(output), /^Exit 0\s+123\s*$/)
   } finally {

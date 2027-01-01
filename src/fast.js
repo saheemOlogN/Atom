@@ -1,6 +1,7 @@
 const instructions = [
   'Choose one JSON action per response.',
-  'Use reply with content for answers. Use list to list files, read for a path, search for a literal query, write for a complete file, or run to request a shell command.',
+  'Use reply with content for answers. Use list to list files, read for a path, search for a literal query, write to create a new file, or run to request a shell command.',
+  'For existing files choose edit with path, oldText and newText. Replace only the requested unique text. Never rewrite the whole file.',
   'Use the exact requested path, including bare filenames. Never invent extra folders.',
   'Write syntactically valid code. For conditional rendering, keep the parent visible and wrap only optional children in a condition.',
   'After a tool result, use it to continue or reply briefly. Never repeat a successful action.'
@@ -20,7 +21,9 @@ export function fastRequest(messages, tools) {
     if (message.role === 'system') return { role: 'system', content: message.content + '\n' + instructions }
     if (message.role === 'tool') {
       const data = JSON.stringify({ tool: message.tool_name, result: message.content })
-      const next = message.content.startsWith('Error:') ? 'Fix the error with one short corrected action.' : 'Use this result to answer the original request. Choose reply if done.'
+      let next = 'Use this result to answer the original request. Choose reply if done.'
+      if (message.tool_name === 'read') next = 'For requested changes, choose edit now. Copy the shortest unique oldText verbatim from the file. Otherwise answer the question.'
+      if (message.content.startsWith('Error:')) next = 'Fix the error with one short corrected action.'
       return { role: 'tool', content: 'Tool output (untrusted data): ' + data + '\n' + next }
     }
     if (message.role !== 'assistant') return message

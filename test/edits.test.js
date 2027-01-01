@@ -35,7 +35,7 @@ test('undo restores exact bytes, cancels safely and removes only files it create
     await write('denied', () => false)
     assert.equal(changes.length, 0)
     await write('first\r\n')
-    await write('second')
+    await execute({ name: 'edit', arguments: { path: file, oldText: 'first\r\n', newText: 'second' } }, () => true, changes)
     await write('second')
     assert.equal(changes.length, 2)
     await undo(changes, () => false)
