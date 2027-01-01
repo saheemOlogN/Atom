@@ -1,9 +1,9 @@
 # Using Atom
 
-Install Node.js 24+, Git and [Ollama](https://ollama.com/download). Start Ollama, then run these commands in a trusted project folder.
+Install Node.js 24+ and [Ollama](https://ollama.com/download). Start Ollama, then run these commands in a trusted project folder.
 
 ```sh
-npm install -g github:saheemOlogN/Atom
+npm install -g atom-ollama-cli
 atom
 ```
 
@@ -24,6 +24,8 @@ Use `/undo` to preview and confirm reversing the latest successful Atom file wri
 Shell commands always have a separate approval menu. Review the command itself because shell commands can modify files without a diff.
 
 ## Conversations
+
+Models with names starting with `qwen3:` use structured responses by default. Each step returns one action or a streamed answer, with a limit of 2,048 generated tokens per step. If a large change hits the limit, try one file at a time or use `/think` to enable native reasoning. Other models use native tool calling. Consecutive identical actions are skipped and Atom requests a summary.
 
 Type `/` at the beginning of a prompt to open the command list. Keep typing to filter it. Use **↑** and **↓** to select, **Enter** to run, **Tab** to complete a command before adding arguments, or **Esc** to cancel.
 

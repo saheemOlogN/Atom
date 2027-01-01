@@ -25,11 +25,13 @@ Atom is written in JavaScript. It can work on projects in other languages when t
 
 ## Try Atom
 
-You'll need Node.js 24 or newer, Git and Ollama. Install the [open-source package from GitHub](https://github.com/saheemOlogN/Atom) with `npm install -g github:saheemOlogN/Atom`. Open a trusted project folder and run `atom` to choose a local model.
+You'll need Node.js 24 or newer and Ollama. Install Atom with `npm install -g atom-ollama-cli`. Open a trusted project folder and run `atom` to choose a local model. To try the latest GitHub source with Git installed, use `npm install -g github:saheemOlogN/Atom`.
 
 A useful first question is *“Where does this application start, and how does a request reach the database?”*
 
 Type `/` to browse commands. The [user guide](docs/guide.md) covers model selection, file approvals, undo, chat history, context size and learning from documentation.
+
+For local `qwen3:` models, Atom defaults to structured responses for faster answers and tool selection. Use `/think` to switch to native reasoning. Atom checks JavaScript, JSX and TypeScript syntax before offering a write. Review the logic and run your project's tests to verify behavior.
 
 ## Privacy and permissions
 
