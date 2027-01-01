@@ -96,6 +96,16 @@ export async function execute({ name, arguments: args }, approve, changes) {
   }
   if (name === 'write') {
     const file = check(args.path)
+    if (/\.[cm]?[jt]sx?$/i.test(file)) {
+      const { parse } = await import('@babel/parser')
+      const plugins = /\.[cm]?tsx?$/i.test(file) ? ['typescript'] : []
+      if (!/\.[cm]?ts$/i.test(file)) plugins.push('jsx')
+      try {
+        parse(args.content, { sourceType: 'unambiguous', plugins })
+      } catch (error) {
+        throw new Error('Syntax error in ' + file + ': ' + error.message + '. Nothing saved. Fix the code and try again.')
+      }
+    }
     const exists = lstatSync(file, { throwIfNoEntry: false })
     let before
     if (exists) {

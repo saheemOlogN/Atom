@@ -4,12 +4,15 @@ import { display, log } from './terminal.js'
 import { contextWindow } from './context.js'
 
 export async function solve(model, messages, approve, { ask = chat, think = false, size = 4096, docs = '', changes } = {}) {
+  let lastAction
+  let lastError
+  let finish = false
   for (let step = 0; step < 16; step++) {
     const context = contextWindow(messages, size, docs)
     const start = Date.now()
     if (process.stderr.isTTY) log('magenta', 'Thinking…')
     const write = text => process.stdout.write(display(text))
-    const reply = await ask(model, context.messages, tools, write, think, size)
+    const reply = await ask(model, context.messages, finish ? [] : tools, write, think, size)
     if (reply.content) console.log()
     messages.push(reply)
     if (!reply.tool_calls?.length) {
@@ -18,12 +21,23 @@ export async function solve(model, messages, approve, { ask = chat, think = fals
     }
 
     for (const call of reply.tool_calls.slice(0, 8)) {
+      if (finish) throw new Error('Stopped repeated tool calls. Try a smaller task.')
       const { name, arguments: args } = call.function
+      const action = JSON.stringify(call.function)
+      if (action === lastAction) {
+        if (lastError) throw new Error('Repeated failed action stopped. ' + lastError)
+        messages.push({ role: 'tool', tool_name: name, content: 'Duplicate action skipped. Summarize the previous result and any unresolved errors.' })
+        finish = true
+        break
+      }
+      lastAction = action
+      lastError = undefined
       log('cyan', '  → ' + name + ' ' + (args?.path || args?.query || ''))
       let content
       try {
         content = await execute(call.function, approve, changes)
       } catch (error) {
+        lastError = error.message
         content = 'Error: ' + error.message
       }
       messages.push({ role: 'tool', tool_name: name, content })

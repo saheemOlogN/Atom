@@ -25,6 +25,7 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
+    "@babel/parser": "^7.29.21",
     "chromadb": "^3.5.0",
     "diff": "^10.0.1",
     "parse5": "^8.1.1"

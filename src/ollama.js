@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
+import { fastRequest, fastReply } from './fast.js'
 
 export async function ollama(route, body) {
   const response = await fetch('http://127.0.0.1:11434/api/' + route, {
@@ -19,21 +20,25 @@ export async function models() {
   return models.filter(model => !model.remote_host && !model.name.endsWith('cloud')).map(model => model.name)
 }
 
-export async function readReply(body, write) {
+export async function readReply(body, write, structured = false) {
+  const fast = structured && fastReply(write)
   const lines = createInterface({ input: Readable.fromWeb(body) })
   const reply = { role: 'assistant', content: '' }
   const calls = []
   for await (const line of lines) {
     if (!line.trim()) continue
-    const { message, done, error } = JSON.parse(line)
+    const { message, done, done_reason, error } = JSON.parse(line)
     if (error) throw new Error(error)
     if (message?.thinking) reply.thinking = (reply.thinking || '') + message.thinking
     if (message?.tool_calls) calls.push(...message.tool_calls)
     if (message?.content) {
       reply.content += message.content
-      write(message.content)
+      if (fast) fast.stream(reply.content)
+      else write(message.content)
     }
     if (done) {
+      if (done_reason === 'length') throw new Error('Ollama reached the output limit. Ask for a smaller step.')
+      if (fast) return fast.finish(reply.content)
       if (calls.length) reply.tool_calls = calls
       return reply
     }
@@ -42,14 +47,11 @@ export async function readReply(body, write) {
 }
 
 export async function chat(model, messages, tools, write, think = false, size = 4096) {
-  const qwen = model.startsWith('qwen3:')
-  if (qwen && !think && messages.at(-1).role === 'user') {
-    const last = messages.at(-1)
-    messages = [...messages.slice(0, -1), { ...last, content: last.content + '\n/no_think' }]
-  }
+  const fast = model.startsWith('qwen3:') && !think
+  const request = fast ? fastRequest(messages, tools) : { messages, tools, think }
   const body = await ollama('chat', {
-    model, messages, tools, stream: true, think: qwen || think, keep_alive: '10m',
-    options: { num_ctx: size }
+    model, ...request, stream: true, keep_alive: '10m',
+    options: fast ? { num_ctx: size, num_predict: Math.min(size, 2048), temperature: 0.1 } : { num_ctx: size }
   })
-  return readReply(body, write)
+  return readReply(body, write, fast)
 }
