@@ -1,5 +1,6 @@
 import { choose } from './setup.js'
-import { display, solve } from './agent.js'
+import { solve } from './agent.js'
+import { display } from './terminal.js'
 import { knowledge } from './rag/search.js'
 
 const system = {
