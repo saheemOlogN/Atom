@@ -15,7 +15,7 @@ export async function withChroma(home, action) {
   const child = spawn(process.execPath, [
     ...launcher, 'run', '--host', host, '--port', String(port), '--path', join(home, 'chroma')
   ], { cwd: dist, stdio: 'ignore', windowsHide: true, env: { ...process.env, ANONYMIZED_TELEMETRY: 'FALSE' } })
-  const stop = () => child.kill()
+  const stop = () => child.kill('SIGKILL')
   const closed = new Promise(resolve => child.once('close', resolve))
   process.once('exit', stop)
   try {
@@ -28,8 +28,10 @@ export async function withChroma(home, action) {
     }
     throw new Error('Local Chroma failed to start')
   } finally {
-    stop()
+    child.kill('SIGINT')
+    const deadline = setTimeout(stop, 2000)
     await closed
+    clearTimeout(deadline)
     process.off('exit', stop)
   }
 }
