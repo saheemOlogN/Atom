@@ -1,4 +1,5 @@
 import { parse } from 'parse5'
+
 export function extract(html) {
   const stack = [parse(html)]
   const text = []

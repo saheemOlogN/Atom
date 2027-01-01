@@ -5,11 +5,37 @@ export function display(value) {
   return String(value).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, '')
 }
 
+async function respond(ask, model, messages, think) {
+  const start = Date.now()
+  function progress() {
+    const seconds = Math.floor((Date.now() - start) / 1000)
+    process.stderr.write('\rThinking… ' + seconds + 's')
+  }
+  let timer
+  if (process.stderr.isTTY) {
+    progress()
+    timer = setInterval(progress, 1000)
+  }
+  function finish() {
+    if (!timer) return
+    clearInterval(timer)
+    timer = null
+    console.error()
+  }
+  function write(text) {
+    finish()
+    process.stdout.write(display(text))
+  }
+  try {
+    return await ask(model, messages, tools, write, think)
+  } finally {
+    finish()
+  }
+}
+
 export async function solve(model, messages, approve, { ask = chat, think = false } = {}) {
   for (let step = 0; step < 16; step++) {
-    if (process.stderr.isTTY) console.error('Thinking…')
-    const write = text => process.stdout.write(display(text))
-    const reply = await ask(model, messages, tools, write, think)
+    const reply = await respond(ask, model, messages, think)
     if (reply.content) console.log()
     messages.push(reply)
     if (!reply.tool_calls?.length) return reply.content

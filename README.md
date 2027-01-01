@@ -20,7 +20,11 @@ atom "Create hello.js that prints Hello Atom and test it with node"
 atom history
 ```
 
-Set `ATOM_MODEL` to an exact name from `atom models` to choose a model. Otherwise Atom picks the first local model whose name doesn't contain "embed". Model quality and tool support vary. Node 24 may print an experimental SQLite warning.
+Run `atom` to select an installed chat model by number or name. Press Enter for the default. Set `ATOM_MODEL` to an exact name from `atom models` to change the default for chat and single prompts. When Ollama is missing, Atom offers to open its official download page. When there is no chat model, it offers to download Qwen with your permission. Node 24 may print an experimental SQLite warning.
+
+Answers stream as they arrive. The terminal shows elapsed thinking time, tool activity and retrieval sources. Use `/model` to switch models, `/think` to toggle extended reasoning, `/clear` to reset the current conversation and `/exit` to leave. Reasoning support varies by model. Some Qwen templates still reason in short-answer mode.
+
+For faster replies, select a smaller tool-capable model that fits your GPU memory. Run `ollama ps` to inspect CPU and GPU usage. Atom requests a ten-minute model keep-alive. Only prompts and answers carry over to the next turn. Use `/clear` to shorten a long conversation without deleting SQLite history.
 
 ## Learn from a page
 
@@ -31,7 +35,7 @@ atom "Using the saved SQLite docs, explain how to open a database"
 
 Learn fetches one HTTPS page and stores up to 40 passages of 1,200 characters each. JavaScript-rendered pages may yield little text. Repeat the command to refresh a page. Saved pages are shared across workspaces.
 
-Keyword search works immediately. For vector search, run `ollama pull nomic-embed-text` or set `ATOM_EMBED_MODEL` to an installed embedding model's exact name. When answering prompts with learned pages, Atom starts a temporary loopback Chroma server, indexes missing passages, retrieves up to three matches and stops the server. Vectors persist on disk. If native bindings or embeddings fail, Atom falls back to keywords.
+Keyword search works immediately. For vector search, run `ollama pull nomic-embed-text` or set `ATOM_EMBED_MODEL` to an installed embedding model's exact name. Atom loads saved pages at session start. When needed, it starts a loopback Chroma server, indexes missing passages once and retrieves up to three matches per prompt. The server stops at session exit. Vectors persist on disk. If native bindings or embeddings fail, Atom falls back to keywords.
 
 ## Permissions and data
 
