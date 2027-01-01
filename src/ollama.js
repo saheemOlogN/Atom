@@ -41,14 +41,15 @@ export async function readReply(body, write) {
   throw new Error('Ollama stopped before finishing the response.')
 }
 
-export async function chat(model, messages, tools, write, think = false) {
+export async function chat(model, messages, tools, write, think = false, size = 4096) {
   const qwen = model.startsWith('qwen3:')
   if (qwen && !think && messages.at(-1).role === 'user') {
     const last = messages.at(-1)
     messages = [...messages.slice(0, -1), { ...last, content: last.content + '\n/no_think' }]
   }
   const body = await ollama('chat', {
-    model, messages, tools, stream: true, think: qwen || think, keep_alive: '10m'
+    model, messages, tools, stream: true, think: qwen || think, keep_alive: '10m',
+    options: { num_ctx: size }
   })
   return readReply(body, write)
 }

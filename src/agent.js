@@ -1,13 +1,15 @@
 import { chat } from './ollama.js'
 import { execute, tools } from './tools.js'
 import { display } from './terminal.js'
+import { contextWindow } from './context.js'
 
-export async function solve(model, messages, approve, { ask = chat, think = false } = {}) {
+export async function solve(model, messages, approve, { ask = chat, think = false, size = 4096, docs = '' } = {}) {
   for (let step = 0; step < 16; step++) {
+    const context = contextWindow(messages, size, docs)
     const start = Date.now()
     if (process.stderr.isTTY) console.error('Thinking…')
     const write = text => process.stdout.write(display(text))
-    const reply = await ask(model, messages, tools, write, think)
+    const reply = await ask(model, context.messages, tools, write, think, size)
     if (reply.content) console.log()
     messages.push(reply)
     if (!reply.tool_calls?.length) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { discover } from '../src/setup.js'
 import { confirm, display, interactive, question } from '../src/terminal.js'
-import { session } from '../src/session.js'
+import { help, session, showHistory } from '../src/session.js'
 import { openStore } from '../src/storage.js'
 
 async function main() {
@@ -9,14 +9,14 @@ async function main() {
   const command = args[0]
   if (['-h', '--help'].includes(command)) {
     console.log('atom [prompt] | atom models | atom history | atom learn <https-url>')
-    console.log('Chat commands: /model  /think  /clear  /exit')
+    console.log(help)
     return
   }
 
   const store = openStore()
   try {
     if (command === 'history') {
-      for (const row of store.recent()) console.log(display(row.question), '\n', display(row.answer))
+      showHistory(store)
       return
     }
     if (command === 'learn') {

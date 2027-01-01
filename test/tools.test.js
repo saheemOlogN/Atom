@@ -37,8 +37,9 @@ test('write and shell both require consent', async () => {
 })
 
 test('model receives real tool result', async () => {
-  const result = await solve('test', [], null, { ask: async (_, messages) => {
-    if (!messages.length) return { tool_calls: [{ function: { name: 'read', arguments: { path: 'package.json' } } }] }
+  const chat = [{ role: 'system', content: 'Test' }, { role: 'user', content: 'Read package.json' }]
+  const result = await solve('test', chat, null, { ask: async (_, messages) => {
+    if (messages.length === 2) return { role: 'assistant', tool_calls: [{ function: { name: 'read', arguments: { path: 'package.json' } } }] }
     return { content: JSON.parse(messages.at(-1).content).name }
   } })
   assert.equal(result, 'atom-ollama-cli')
