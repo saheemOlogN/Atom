@@ -4,13 +4,23 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore } from '../src/storage.js'
-import { session } from '../src/session.js'
+import { session, showHistory } from '../src/session.js'
+
+test('history opens the highlighted chat by id and respects cancellation', async () => {
+  const store = { chats: () => [
+    { number: 12, title: 'First', turns: 2 },
+    { number: 3, title: 'Second', turns: 1 }
+  ] }
+  assert.equal(await showHistory(store, () => 1), 3)
+  assert.equal(await showHistory(store, () => undefined), undefined)
+  assert.equal(await showHistory(store, () => 0), 12)
+})
 
 test('resuming sends saved turns to Ollama and starting fresh isolates the next chat', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'atom-session-'))
   const store = openStore(dir)
   const id = store.save('Use blue', 'Understood')
-  const inputs = ['/model', '/resume ' + id, '/context 8192', 'What color?', '/new', 'Hello', '/exit']
+  const inputs = ['/model', '/history', '/context 8192', 'What color?', '/new', 'Hello', '/exit']
   let picks = 0
   const requests = []
   t.mock.method(globalThis, 'fetch', async (_, options) => {
@@ -21,6 +31,7 @@ test('resuming sends saved turns to Ollama and starting fresh isolates the next 
     await session({
       store, names: [process.env.ATOM_MODEL || 'test-model'],
       picker: names => picks++ === 0 ? names[0] : undefined,
+      menu: () => 0,
       question: async () => inputs.shift(), confirm: async () => false
     })
     assert.equal(requests.length, 2)

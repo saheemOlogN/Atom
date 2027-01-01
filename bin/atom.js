@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { discover } from '../src/setup.js'
-import { confirm, interactive, log, question } from '../src/terminal.js'
-import { pickModel } from '../src/picker.js'
+import { confirm, display, interactive, log, question, tint } from '../src/terminal.js'
+import { pick, pickModel } from '../src/picker.js'
 import { help, session, showHistory } from '../src/session.js'
 import { openStore } from '../src/storage.js'
 
@@ -15,9 +15,16 @@ async function main() {
   }
 
   const store = openStore()
+  const menu = interactive ? pick : null
   try {
     if (command === 'history') {
-      showHistory(store)
+      const selected = await showHistory(store, menu)
+      if (selected) {
+        for (const row of store.history(selected)) {
+          console.log('\n' + tint('cyan', 'You') + '\n' + display(row.question))
+          console.log('\n' + tint('green', 'Atom') + '\n' + display(row.answer))
+        }
+      }
       return
     }
     if (command === 'learn') {
@@ -29,7 +36,7 @@ async function main() {
     if (!names.length) return
     if (command === 'models') return console.log(names.join('\n'))
     const picker = interactive ? pickModel : null
-    await session({ store, names, question, confirm, picker, task: args.join(' ') })
+    await session({ store, names, question, confirm, picker, menu, task: args.join(' ') })
   } finally {
     store.close()
   }

@@ -14,14 +14,18 @@ export const help = [
   '/exit          Leave Atom'
 ].join('\n')
 
-export function showHistory(store) {
+export async function showHistory(store, menu, current) {
   const chats = store.chats()
-  if (!chats.length) console.log('No saved chats in this folder.')
-  for (const chat of chats) {
-    const title = display(chat.title).replace(/\s+/g, ' ').slice(0, 64)
-    console.log('  #' + chat.number + '  ' + title + '  ·  ' + chat.turns + (chat.turns === 1 ? ' turn' : ' turns'))
-  }
-  return chats
+  if (!chats.length) return console.log('No saved chats in this folder.')
+  const labels = chats.map(chat => {
+    const title = display(chat.title).replace(/\s+/g, ' ')
+    const status = current === chat.number ? ' · active' : ''
+    const turns = chat.turns === 1 ? '1 turn' : chat.turns + ' turns'
+    return '#' + chat.number + status + ' · ' + turns + ' · ' + title
+  })
+  if (!menu) return console.log(labels.join('\n'))
+  const index = await menu('Project chats · ' + chats.length, labels, { action: 'open' })
+  return chats[index]?.number
 }
 
 function showContext(history, size) {
@@ -32,7 +36,7 @@ function showContext(history, size) {
   console.log(turns + ' of ' + history.length / 2 + ' prior turns fit · ' + reserve + ' tokens reserved for replies')
 }
 
-export async function session({ store, names, question, confirm, picker, task }) {
+export async function session({ store, names, question, confirm, picker, menu, task }) {
   let model = await choose(names, task ? null : picker)
   if (!model) return
   const rag = knowledge(store, names)
@@ -57,18 +61,9 @@ export async function session({ store, names, question, confirm, picker, task })
         console.log(help)
         continue
       }
-      if (command === '/history') {
-        showHistory(store)
-        continue
-      }
-      if (command === '/resume') {
-        let id = value
-        if (!id) {
-          if (!showHistory(store).length) continue
-          id = (await question('Chat number or Enter to cancel > ')).trim()
-          if (!id) continue
-        }
-        const selected = Number(id.replace(/^#/, ''))
+      if (command === '/history' || command === '/resume') {
+        const selected = value ? Number(value.replace(/^#/, '')) : await showHistory(store, menu, number)
+        if (selected === undefined) continue
         const rows = Number.isSafeInteger(selected) ? store.history(selected) : []
         if (!rows.length) {
           console.log('Chat not found in this folder. Try /history.')
