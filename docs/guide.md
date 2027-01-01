@@ -13,6 +13,8 @@ Thinking appears in magenta, tools and retrieval in cyan, successful actions in 
 
 ## Review changes
 
+Name the project-relative file in your request. If you mention one existing text file up to 2,000 bytes, Atom can include its contents in the local model's context to save a separate read.
+
 Atom shows a diff before writing a file. The header lists the file and the number of added and removed lines. The left gutter shows original line numbers and the right shows proposed line numbers. Green **+** lines are additions and red **−** lines are removals.
 
 Use **↑** or **↓** to highlight **Accept change** or **Reject change**, then press **Enter**. Reject is selected initially. **Esc** also declines. If another editor changes the file while you review it, Atom stops the write. Each decision covers one action. Rejecting a later edit leaves previously accepted edits in place.
@@ -66,4 +68,4 @@ Keyword retrieval works immediately. For vector retrieval, run `ollama pull nomi
 
 Chats and documentation live in `~/.atom/atom.db`. Vectors live in `~/.atom/chroma`. Keep secrets out of prompts and saved pages. The Node.js SQLite experimental warning can appear on startup.
 
-Read operations can inspect non-hidden project files. Writes replace complete files. Noninteractive writes and shell commands are denied. Shell commands have full user permissions. Review paths, contents and commands before approving them.
+Atom can read non-hidden project files. It creates new files with `write` and updates existing files with `edit`. An edit requires one exact match. If the text occurs more than once, include a nearby line to identify the right occurrence. Noninteractive writes and shell commands are denied. Shell commands have full user permissions. Review paths, contents and commands before approving them.
